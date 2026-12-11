@@ -2,24 +2,25 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#0d1015">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
     <title>Smart Support Search | Умная база знаний техподдержки</title>
     <style>
         :root {
             --bg: #0d1015;
-            --card: #161b24;
-            --border: #283142;
-            --red: #e30611;
-            --red-glow: rgba(227, 6, 17, 0.35);
-            --accent: #00d4ff;
-            --green: #00e676;
-            --text: #f0f4f8;
-            --muted: #8e9cb2;
-        }
+...
         * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        html {
+            background-color: #0d1015 !important;
+            height: 100%;
+        }
         body {
-            margin: 0; padding: 0 0 50px 0;
-            background: radial-gradient(circle at top, #1f0a0d 0%, var(--bg) 45%);
+            margin: 0;
+            padding: env(safe-area-inset-top, 0px) 0 50px 0;
+            background-color: #0d1015 !important;
+            background-image: radial-gradient(circle at top, #1f0a0d 0%, #0d1015 45%);
             color: var(--text);
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
             min-height: 100vh;
@@ -193,16 +194,35 @@
 
     <div class="main-wrap">
         <div class="search-hero">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px; padding-bottom:10px; border-bottom:1px solid var(--border);">
+                <div style="font-size:12.5px; color:#cbd5e1;">
+                    🎯 <b>Зачем это нужно:</b> оператор ищет ответ живым языком за 2 сек вместо долгого поиска по статьям.
+                </div>
+                <button type="button" onclick="setQuickQuery('куда ушли бабки с баланса')" style="background:rgba(0, 212, 255, 0.16); border:1px solid #00d4ff; color:#00e5ff; padding:5px 10px; border-radius:8px; font-size:11.5px; font-weight:bold; cursor:pointer;">⚡ Демо-тест для HR</button>
+            </div>
+
             <div class="search-input-wrap">
-                <input type="text" id="kb-query" placeholder="Опишите проблему своими словами (например: списали деньги за подписку)..." oninput="runSmartSearch()">
+                <input type="text" id="kb-query" placeholder="Напишите живым языком: «куда ушли бабки» или «нет инета»..." oninput="runSmartSearch()">
                 <span class="clear-q" id="clear-btn" onclick="clearQuery()">✕</span>
             </div>
+
+            <div id="hr-compare-box" style="display:none; margin-top:10px; display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                <div style="background:rgba(255,61,0,0.1); border:1px solid rgba(255,61,0,0.45); border-radius:8px; padding:8px 10px; font-size:12px;">
+                    <div style="color:#ff8a65; font-weight:bold;">❌ Обычный поиск сайта:</div>
+                    <div id="cmp-naive-res" style="color:#ccc; margin-top:2px;">0 совпадений</div>
+                </div>
+                <div style="background:rgba(0,230,118,0.1); border:1px solid rgba(0,230,118,0.45); border-radius:8px; padding:8px 10px; font-size:12px;">
+                    <div style="color:#69f0ae; font-weight:bold;">✅ Smart Search (Наш):</div>
+                    <div id="cmp-smart-res" style="color:#fff; margin-top:2px;">Найдено решение</div>
+                </div>
+            </div>
+
             <div class="quick-queries">
-                <span style="font-size:11.5px; color:var(--muted);">Примеры запросов:</span>
-                <span class="q-chip" onclick="setQuickQuery('куда ушли деньги с баланса')">куда ушли деньги</span>
-                <span class="q-chip" onclick="setQuickQuery('не ловит интернет в поездке')">нет инета в поездке</span>
-                <span class="q-chip" onclick="setQuickQuery('потерял сим карту заблокировать')">потерял симку</span>
-                <span class="q-chip" onclick="setQuickQuery('обещанный платеж не берется')">обещанный платёж</span>
+                <span style="font-size:11.5px; color:var(--muted);">Попробуйте разговорные запросы:</span>
+                <span class="q-chip" onclick="setQuickQuery('куда ушли бабки')">«куда ушли бабки»</span>
+                <span class="q-chip" onclick="setQuickQuery('не грузит инет в турции')">«не грузит инет в турции»</span>
+                <span class="q-chip" onclick="setQuickQuery('потерял симку')">«потерял симку»</span>
+                <span class="q-chip" onclick="setQuickQuery('взять в долг на связь')">«взять в долг на связь»</span>
             </div>
         </div>
 
@@ -394,35 +414,73 @@
                 return { ...art, score, relevance };
             });
 
-            if (stems.length > 0) {
-                scored = scored.filter(a => a.score > 0).sort((a, b) => b.score - a.score);
+            const compareBox = document.getElementById('hr-compare-box');
+            if (stems.length > 0 && compareBox) {
+                compareBox.style.display = 'grid';
+                const exactNaiveCnt = pool.filter(a => (a.title + ' ' + a.steps).toLowerCase().includes(rawQ.toLowerCase())).length;
+                document.getElementById('cmp-naive-res').innerText = exactNaiveCnt === 0
+                    ? '0 статей (не понял сленг/окончания)'
+                    : `Найдено: ${exactNaiveCnt} шт.`;
+                document.getElementById('cmp-smart-res').innerText = `Найдено: ${scored.length} шт. (${scored[0] ? scored[0].relevance + '% точность' : '0%'})`;
+            } else if (compareBox) {
+                compareBox.style.display = 'none';
             }
 
-            document.getElementById('search-summary').innerText = stems.length
-                ? `Найдено решений: ${scored.length} (запрос расширен по синонимам)`
-                : `Всего статей в базе: ${scored.length}`;
+            document.getElementById('search-summary').innerHTML = stems.length
+                ? `Найдено решений: <b>${scored.length}</b>`
+                : `Всего статей в базе: <b>${scored.length}</b> &nbsp;•&nbsp; <span onclick="resetKbDefaults()" style="color:var(--accent); cursor:pointer; text-decoration:underline;">Сбросить базу</span>`;
 
             const box = document.getElementById('results-container');
             if (scored.length === 0) {
-                box.innerHTML = `<div class="kb-card" style="text-align:center; color:var(--muted);">По запросу «${rawQ}» точных совпадений не найдено. Попробуйте переформулировать или добавьте новую статью.</div>`;
+                box.innerHTML = `<div class="kb-card" style="text-align:center; color:var(--muted);">По запросу «${rawQ}» совпадений не найдено. Попробуйте переформулировать или добавьте статью.</div>`;
                 return;
             }
 
             box.innerHTML = scored.map((art, idx) => `
                 <div class="kb-card ${stems.length > 0 && idx === 0 ? 'top-hit' : ''}">
                     <div class="kb-card-top">
-                        <span class="kb-cat-tag">${art.category}</span>
-                        ${stems.length > 0 ? `<span class="match-badge">🎯 Релевантность: ${art.relevance}%</span>` : ''}
+                        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                            <span class="kb-cat-tag">${art.category}</span>
+                            ${stems.length > 0 ? `<span class="match-badge">🎯 ${art.relevance}% совпадение</span>` : ''}
+                        </div>
+                        <button onclick="deleteArticle(${art.id})" style="background:rgba(255,61,0,0.12); border:1px solid rgba(255,61,0,0.4); color:#ff8a65; border-radius:6px; padding:3px 8px; font-size:12px; cursor:pointer;" title="Удалить статью">🗑</button>
                     </div>
                     <h4 class="kb-title">${highlightMatches(art.title, stems)}</h4>
-                    <div class="kb-steps">${highlightMatches(art.steps, stems)}</div>
                     <div class="script-box">
-                        <div class="script-label">💬 Готовый скрипт ответа клиенту:</div>
+                        <div class="script-label">💬 Готовый ответ клиенту (в 1 клик):</div>
                         <div id="script-txt-${art.id}">${art.script}</div>
                     </div>
-                    <button class="btn-copy" onclick="copyScript(${art.id}, this)">📋 Скопировать ответ клиенту</button>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                        <button class="btn-copy" onclick="copyScript(${art.id}, this)">📋 Скопировать ответ</button>
+                        <button type="button" onclick="toggleSteps(${art.id}, this)" style="background:rgba(255,255,255,0.06); border:1px solid var(--border); color:#cbd5e1; padding:8px 12px; border-radius:8px; font-size:12px; cursor:pointer;">📖 Инструкция оператору ▾</button>
+                    </div>
+                    <div id="steps-box-${art.id}" class="kb-steps" style="display:none; margin-top:10px; padding-top:10px; border-top:1px dashed var(--border);">${highlightMatches(art.steps, stems)}</div>
                 </div>
             `).join('');
+        }
+
+        function toggleSteps(id, btn) {
+            const el = document.getElementById(`steps-box-${id}`);
+            if (!el) return;
+            const isOpen = el.style.display === 'block';
+            el.style.display = isOpen ? 'none' : 'block';
+            btn.innerText = isOpen ? '📖 Инструкция оператору ▾' : '📖 Скрыть инструкцию ▴';
+        }
+
+        function deleteArticle(id) {
+            if (!confirm('Удалить эту статью из базы знаний?')) return;
+            kbArticles = kbArticles.filter(a => a.id !== id);
+            localStorage.setItem('support_kb_v1', JSON.stringify(kbArticles));
+            renderCategories();
+            runSmartSearch();
+        }
+
+        function resetKbDefaults() {
+            if (!confirm('Восстановить исходную базу знаний (8 типовых статей)?')) return;
+            kbArticles = [...DEFAULT_KB];
+            localStorage.setItem('support_kb_v1', JSON.stringify(kbArticles));
+            renderCategories();
+            runSmartSearch();
         }
 
         function copyScript(id, btn) {
