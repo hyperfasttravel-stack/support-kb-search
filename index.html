@@ -242,6 +242,30 @@
                 <span class="q-chip" onclick="setQuickQuery('обещанный платеж не берется')">«обещанный платёж»</span>
             </div>
         </div>
+
+        <div class="cat-bar" id="cat-bar"></div>
+        <div class="stats-line">
+            <span id="search-summary">Загрузка базы знаний...</span>
+            <span>Алгоритм: Stemming + Синонимы + TF-IDF</span>
+        </div>
+        <div id="results-container"></div>
+    </div>
+
+    <div class="modal-bg" id="add-modal">
+        <div class="modal-box">
+            <h3 style="margin-top:0; color:#ff6b72;">Новая статья в базу знаний</h3>
+            <input type="text" id="new-kb-cat" placeholder="Категория (например: Тарифы и опции)">
+            <input type="text" id="new-kb-title" placeholder="Заголовок / Вопрос клиента">
+            <textarea id="new-kb-steps" rows="3" placeholder="Пошаговая инструкция решения..."></textarea>
+            <textarea id="new-kb-script" rows="2" placeholder="Готовый скрипт ответа клиенту..."></textarea>
+            <input type="text" id="new-kb-tags" placeholder="Ключевые слова / синонимы через запятую">
+            <div style="display:flex; gap:8px;">
+                <button class="btn-copy" style="flex:1;" onclick="saveNewArticle()">💾 Сохранить в базу</button>
+                <button class="btn-add-kb" style="flex:1;" onclick="closeAddModal()">Отмена</button>
+            </div>
+        </div>
+    </div>
+
     <script>
         const DEFAULT_KB = [
             {
@@ -434,6 +458,10 @@
                 const relevance = Math.min(99, Math.round((score / maxPossible) * 100));
                 return { ...art, score, relevance };
             });
+
+            if (stems.length > 0) {
+                scored = scored.filter(a => a.score > 0).sort((a, b) => b.score - a.score);
+            }
 
             const compareBox = document.getElementById('hr-compare-box');
             if (stems.length > 0 && compareBox) {
