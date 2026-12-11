@@ -18,8 +18,12 @@
 ## 📸 Скриншоты интерфейса
 
 <p align="center">
-  <img src="screenshots/1.png" width="420" />
-  <img src="screenshots/2.png" width="420" />
+  <img src="screenshots/IMG_20261211_195156.jpg" width="260" />
+  <img src="screenshots/IMG_20261211_195200.jpg" width="260" />
+  <img src="screenshots/IMG_20261211_195202.jpg" width="260" />
+  <img src="screenshots/IMG_20261211_195205.jpg" width="260" />
+  <img src="screenshots/IMG_20261211_195207.jpg" width="260" />
+  <img src="screenshots/IMG_20261211_195234.jpg" width="260" />
 </p>
 
 ## 🛠 Технологический стек
